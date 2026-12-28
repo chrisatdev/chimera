@@ -79,6 +79,16 @@ The name is deliberate: a chimera is a hybrid creature, and this setup fuses HyD
 - `sudo -i` should show the same prompt and configs.
 - Keybindings match the table above.
 
+## Troubleshooting
+
+- **Package downloads fail or time out:** refresh the Arch mirror list and re-run — completed downloads stay cached:
+  ```bash
+  sudo reflector --latest 20 --sort rate --protocol https --save /etc/pacman.d/mirrorlist
+  ```
+  The script retries failed pacman/yay transactions 3 times and passes `--disable-download-timeout` to pacman.
+- **`rust` conflicts with `rustup`:** the script keeps `rustup` and skips the repo `rust` package automatically.
+- **`pacman` asks for a provider:** the script preselects `qt6-multimedia-ffmpeg` and `jdk-openjdk` when no provider is installed yet.
+
 ## Next step
 
 Push the initial commit, then keep the script as the single source of truth for the workstation:

@@ -34,6 +34,22 @@ fi
 info()  { printf '\n\033[1;34m==>\033[0m %s\n' "$*"; }
 fail()  { printf '\n\033[1;31mERROR:\033[0m %s\n' "$*" >&2; exit 1; }
 
+# Retry a command a few times; used for network-bound pacman/yay downloads.
+retry() {
+    local attempts="$1"; shift
+    local attempt
+    for (( attempt=1; attempt<=attempts; attempt++ )); do
+        if "$@"; then
+            return 0
+        fi
+        if (( attempt < attempts )); then
+            info "Command failed (attempt ${attempt}/${attempts}); retrying in 10s..."
+            sleep 10
+        fi
+    done
+    return 1
+}
+
 print_banner() {
     printf '\033[1;36m'
     cat <<'TITLE'
@@ -82,7 +98,8 @@ trap 'kill "${SUDO_KEEPALIVE_PID}" 2>/dev/null || true' EXIT
 # 1. Full system update (Arch does not support partial upgrades)
 # ---------------------------------------------------------------------------
 info "Updating the system"
-sudo pacman -Syu --noconfirm
+retry 3 sudo pacman -Syu --noconfirm --disable-download-timeout || \
+    fail "System update failed. Check your network/mirrors and re-run."
 
 # ---------------------------------------------------------------------------
 # 2. Official repository packages
@@ -160,7 +177,8 @@ if pacman -Qq rustup >/dev/null 2>&1; then
 fi
 
 info "Installing official packages"
-sudo pacman -S --needed --noconfirm "${PACKAGES[@]}"
+retry 3 sudo pacman -S --needed --noconfirm --disable-download-timeout "${PACKAGES[@]}" || \
+    fail "Official package installation failed after 3 attempts. Refresh your Arch mirrors (e.g. reflector --latest 20 --sort rate --save /etc/pacman.d/mirrorlist) and re-run; already-downloaded packages stay cached."
 
 # ---------------------------------------------------------------------------
 # 3. AUR helper: yay-bin
@@ -190,7 +208,8 @@ AUR_PACKAGES=(
 )
 
 info "Installing AUR packages with yay"
-yay -S --needed --noconfirm "${AUR_PACKAGES[@]}"
+retry 2 yay -S --needed --noconfirm "${AUR_PACKAGES[@]}" || \
+    fail "AUR package installation failed. Check your network/mirrors and re-run."
 
 # ---------------------------------------------------------------------------
 # 5. HyDE (theme + dotfiles + Hyprland configuration)
