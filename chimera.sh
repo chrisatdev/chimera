@@ -137,6 +137,28 @@ PACKAGES=(
     opencode
 )
 
+# Resolve virtual dependencies explicitly. pacman still prompts for a provider
+# even with --noconfirm, so name the preferred implementation when no provider
+# is installed yet.
+if ! pacman -T qt6-multimedia-backend >/dev/null 2>&1; then
+    PACKAGES+=(qt6-multimedia-ffmpeg)
+fi
+if ! pacman -T 'java-runtime>=17' >/dev/null 2>&1; then
+    PACKAGES+=(jdk-openjdk)
+fi
+
+# The repo `rust` package conflicts with `rustup` (both provide cargo/rustc).
+# If rustup is already installed, keep it and do not request the repo package.
+if pacman -Qq rustup >/dev/null 2>&1; then
+    info "rustup is installed; skipping the repo rust package"
+    FILTERED_PACKAGES=()
+    for pkg in "${PACKAGES[@]}"; do
+        [[ "${pkg}" == "rust" ]] && continue
+        FILTERED_PACKAGES+=("${pkg}")
+    done
+    PACKAGES=("${FILTERED_PACKAGES[@]}")
+fi
+
 info "Installing official packages"
 sudo pacman -S --needed --noconfirm "${PACKAGES[@]}"
 
