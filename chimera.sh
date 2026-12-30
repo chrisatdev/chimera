@@ -208,7 +208,10 @@ AUR_PACKAGES=(
 )
 
 info "Installing AUR packages with yay"
-retry 2 yay -S --needed --noconfirm "${AUR_PACKAGES[@]}" || \
+# --mflags "--nocheck" skips makepkg's check() phase. Some AUR packages run
+# huge test suites there (neo4j-community, pulled by bloodhound, runs ~1 hour
+# of Maven integration tests) that can exhaust a VM and look like a hang.
+retry 2 yay -S --needed --noconfirm --mflags "--nocheck" "${AUR_PACKAGES[@]}" || \
     fail "AUR package installation failed. Check your network/mirrors and re-run."
 
 # ---------------------------------------------------------------------------

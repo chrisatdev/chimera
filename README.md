@@ -86,6 +86,7 @@ The name is deliberate: a chimera is a hybrid creature, and this setup fuses HyD
   sudo reflector --latest 20 --sort rate --protocol https --save /etc/pacman.d/mirrorlist
   ```
   The script retries failed pacman/yay transactions 3 times and passes `--disable-download-timeout` to pacman.
+- **`yay` appears stuck on `neo4j-community` (BloodHound dependency):** its `check()` runs about an hour of Maven integration tests. The script passes `--mflags "--nocheck"` to skip them; partial builds stay cached, so reboot and re-run if it already froze the VM.
 - **`rust` conflicts with `rustup`:** the script keeps `rustup` and skips the repo `rust` package automatically.
 - **`pacman` asks for a provider:** the script preselects `qt6-multimedia-ffmpeg` and `jdk-openjdk` when no provider is installed yet.
 
